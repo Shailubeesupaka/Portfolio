@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Model Selection Scorecard | Shailu Beesupaka</title>
+<meta name="description" content="Interactive scorecard that weighs nine pre-trained models across NLP, generative AI, vision, and tabular data by accuracy, speed, size, and explainability.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#fbfaf7; --card:#ffffff; --ink:#1b1f2a; --muted:#5b6170; --line:#e4e1d9;
+    --meter:#4338ca; --meter-off:#e3e1f3; --pick:#c2410c; --pick-bg:#fff4ec; --np:#8a8f9c;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"Source Sans 3",Arial,sans-serif;font-size:16px;line-height:1.5}
+  .wrap{max-width:1240px;margin:0 auto;padding:32px 24px 48px}
+  .head{display:grid;grid-template-columns:1.3fr 1fr;gap:28px;align-items:start;margin-bottom:22px}
+  .kicker{font-size:13px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--pick);margin:0 0 6px}
+  h1{font-size:38px;line-height:1.1;margin:0 0 10px;font-weight:800}
+  .lede{margin:0;color:var(--muted);font-size:17px}
+  .back{display:inline-block;margin-top:12px;color:var(--meter);font-weight:700;text-decoration:none}
+  .weights{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px}
+  .weights h2{font-size:15px;margin:0 0 4px}
+  .weights p.hint{margin:0 0 12px;font-size:14px;color:var(--muted)}
+  .w-row{display:grid;grid-template-columns:120px 1fr 64px;gap:10px;align-items:center;margin:8px 0}
+  .w-row label{font-weight:700;font-size:15px}
+  .w-row input{width:100%;accent-color:var(--meter)}
+  .w-val{font-family:"JetBrains Mono",monospace;font-size:13px;color:var(--muted);text-align:right}
+  .reset{font:inherit;font-size:14px;font-weight:700;border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 12px;cursor:pointer;margin-top:6px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  .domain{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 18px 8px}
+  .domain h3{margin:0;font-size:20px}
+  .domain .bench{margin:2px 0 12px;font-size:13.5px;color:var(--muted)}
+  .m{border-top:1px solid var(--line);padding:12px 0 12px}
+  .m.pick{background:var(--pick-bg);margin:0 -18px;padding:12px 18px;border-top-color:#f3d2bd}
+  .m-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+  .m-name{font-weight:800;font-size:17px}
+  .m-name small{font-weight:400;color:var(--muted);font-size:13px;margin-left:6px}
+  .tag{display:none;font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#fff;background:var(--pick);border-radius:6px;padding:2px 8px}
+  .m.pick .tag{display:inline-block}
+  .crit{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:10px}
+  .c-label{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+  .meter{display:flex;gap:3px;margin:4px 0 4px}
+  .meter i{flex:1;height:8px;border-radius:2px;background:var(--meter-off)}
+  .meter i.on{background:var(--meter)}
+  .meter.np i{background:repeating-linear-gradient(45deg,#e6e7ea,#e6e7ea 3px,#f6f6f7 3px,#f6f6f7 6px)}
+  .c-word{font-size:12.5px;font-weight:700}
+  .c-ev{font-family:"JetBrains Mono",monospace;font-size:12px;display:block;margin-top:2px}
+  .c-ev2{font-size:12px;color:var(--muted);display:block}
+  .score{display:flex;align-items:center;gap:10px;margin-top:10px}
+  .score .bar{flex:1;height:10px;border-radius:5px;background:#eeece6;overflow:hidden}
+  .score .bar span{display:block;height:100%;background:var(--ink)}
+  .m.pick .score .bar span{background:var(--pick)}
+  .score b{font-family:"JetBrains Mono",monospace;font-size:13px;min-width:44px;text-align:right}
+  .score em{font-style:normal;font-size:12.5px;color:var(--muted)}
+  .note{font-size:13.5px;color:var(--ink);margin-top:6px}
+  .method{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 20px;margin-top:18px;font-size:14px;color:var(--muted)}
+  .method h2{font-size:17px;color:var(--ink);margin:0 0 6px}
+  .method p{margin:6px 0}
+  .key{display:flex;flex-wrap:wrap;gap:16px;align-items:center;font-size:13.5px;color:var(--muted);margin:0 0 16px}
+  .key .meter{width:60px;display:inline-flex;vertical-align:middle;margin:0 6px 0 0}
+  @media (max-width:980px){.head,.grid{grid-template-columns:1fr}h1{font-size:30px}}
+  @media (max-width:560px){.wrap{padding:20px 16px 40px}.crit{grid-template-columns:1fr 1fr}.w-row{grid-template-columns:96px 1fr 56px}}
+  @media print{.weights,.back{display:none}.head{grid-template-columns:1fr}body{background:#fff}.domain,.method{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <div>
+      <p class="kicker">Artifact 10 · Shailu Beesupaka · AIML-501</p>
+      <h1>Model Selection Scorecard</h1>
+      <p class="lede">Nine pre-trained models in four domains, scored on accuracy, speed, size, and explainability. Move the sliders to set how much each criterion matters, and the scorecard re-ranks every model and marks the best fit in each domain.</p>
+      <a class="back" href="artifact10.html">← Back to Artifact 10</a>
+    </div>
+    <section class="weights" aria-labelledby="w-title">
+      <h2 id="w-title">How much does each criterion matter to you?</h2>
+      <p class="hint">0 = ignore · 3 = critical</p>
+      <div id="sliders"></div>
+      <button class="reset" type="button" id="reset">Reset to equal weights</button>
+    </section>
+  </div>
+
+  <div class="key" aria-label="Legend">
+    <span><span class="meter" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i></span>Strong</span>
+    <span><span class="meter" aria-hidden="true"><i class="on"></i><i class="on"></i><i></i></span>Moderate</span>
+    <span><span class="meter" aria-hidden="true"><i class="on"></i><i></i><i></i></span>Weak</span>
+    <span><span class="meter np" aria-hidden="true"><i></i><i></i><i></i></span>Not published</span>
+    <span>Ratings compare models <strong style="color:var(--ink)">within the same domain</strong>. <strong style="color:var(--pick)">Orange</strong> = best fit for your weights.</span>
+  </div>
+
+  <div class="grid" id="grid"></div>
+
+  <section class="method">
+    <h2>How the scorecard works</h2>
+    <p><strong>Ratings.</strong> Each model is rated Strong (3), Moderate (2), or Weak (1) against the other models in its domain. A figure the developer has not published counts as 1. Benchmarks differ by domain, so scores cannot be compared across domains.</p>
+    <p><strong>Score.</strong> Each rating is multiplied by your slider weight, added up, and shown as a percentage of the highest possible score. Ties go to the more accurate model.</p>
+    <p><strong>Measures.</strong> Vision figures all come from the torchvision model table (ImageNet-1K, single crop). NLP figures come from the MobileBERT paper, which tested both models on the same GLUE benchmark. Memory values marked “est.” are my calculation: parameters × 4 bytes (32-bit) or × 2 bytes (16-bit). The two generative models report MMLU for different versions (base and instruct), as noted.</p>
+    <p><strong>Sources.</strong> Sun et al. (2020); Devlin et al. (2019); Jiang et al. (2023); Meta (2024); PyTorch (n.d.); Ke et al. (2017); Lundberg et al. (2020); Hollmann et al. (2025); Prior Labs (n.d.); Grinsztajn et al. (2022); Selvaraju et al. (2017). Full references are on the Artifact 10 page.</p>
+  </section>
+</div>
+
+<script>
+const CRIT = [["acc","Accuracy"],["speed","Speed"],["size","Small size"],["exp","Explainability"]];
+const WORD = {3:"Strong",2:"Moderate",1:"Weak",0:"Not published"};
+const DOMS = [
+  { id:"nlp", name:"NLP · language understanding", bench:"Accuracy = GLUE score; both measured in the same paper (Sun et al., 2020)" },
+  { id:"gen", name:"Generative AI · open large language models", bench:"Accuracy = MMLU; base model for Mistral, instruct model for Llama" },
+  { id:"cv",  name:"Computer vision · image classification", bench:"Accuracy = ImageNet-1K top-1, torchvision weights (PyTorch, n.d.)" },
+  { id:"tab", name:"Tabular data · structured records", bench:"Accuracy = published benchmark findings" },
+];
+const MODELS = [
+  { d:"nlp", name:"MobileBERT", by:"Google, 2020",
+    acc:[2,"GLUE 77.7","0.6 below BERT-base"], speed:[3,"62 ms","on a Pixel 4 phone; 5.5× faster"], size:[3,"≈26M params","est. from 4.3× smaller"], exp:[2,"Attention, SHAP","Compact enough to probe"],
+    note:"Built to run on phones. Best when language understanding must happen on the device itself." },
+  { d:"nlp", name:"BERT-base", by:"Google, 2019",
+    acc:[3,"GLUE 78.3","Same test as MobileBERT"], speed:[2,"Baseline","Needs a server or laptop CPU/GPU"], size:[2,"110M params","~0.44 GB (est., 32-bit)"], exp:[2,"Attention, SHAP","Most-studied encoder"],
+    note:"The standard reference model, with many fine-tuned versions for law, finance, and medicine." },
+  { d:"gen", name:"Mistral 7B", by:"Mistral AI, 2023",
+    acc:[2,"MMLU 60.1","Base model"], speed:[3,"Single GPU","Grouped-query and sliding-window attention"], size:[3,"7B params","~14 GB (est., 16-bit)"], exp:[2,"Open weights","Internals can be inspected"],
+    note:"Apache 2.0 license allows broad commercial use. Outperformed Llama 2 13B on every benchmark its authors tested." },
+  { d:"gen", name:"Llama 3.1 70B Instruct", by:"Meta, 2024",
+    acc:[3,"MMLU 83.6","Instruct model, 5-shot"], speed:[1,"Multiple GPUs","Large memory and compute needs"], size:[1,"70B params","~140 GB (est., 16-bit)"], exp:[2,"Open weights","Internals can be inspected"],
+    note:"Much higher knowledge scores and a 128K-token context, at roughly ten times the size of Mistral 7B. Llama 3.1 Community License." },
+  { d:"cv", name:"ShuffleNet V2 (1.0×)", by:"Megvii, 2018",
+    acc:[1,"69.4% top-1","Lowest of the three"], speed:[3,"0.14 GFLOPS","Least compute per image"], size:[3,"2.3M params","~9 MB (est., 32-bit)"], exp:[2,"Grad-CAM","Heatmaps of key regions"],
+    note:"Extremely light. Suits low-power cameras and phones where some accuracy can be traded for speed." },
+  { d:"cv", name:"ConvNeXt-Tiny", by:"Meta AI, 2022",
+    acc:[3,"82.5% top-1","Highest of the three"], speed:[2,"4.46 GFLOPS","~32× ShuffleNet’s compute"], size:[2,"28.6M params","~114 MB (est., 32-bit)"], exp:[2,"Grad-CAM","Heatmaps of key regions"],
+    note:"A modernized convolutional network that matched transformer-level accuracy here with far less compute than ViT." },
+  { d:"cv", name:"ViT-B/16", by:"Google, 2021",
+    acc:[2,"81.1% top-1","Slightly below ConvNeXt-Tiny"], speed:[1,"17.56 GFLOPS","~4× ConvNeXt-Tiny"], size:[1,"86.6M params","~346 MB (est., 32-bit)"], exp:[2,"Attention maps","Plus gradient-based methods"],
+    note:"A vision transformer. On this benchmark it is larger and slower than ConvNeXt-Tiny without being more accurate." },
+  { d:"tab", name:"LightGBM", by:"Microsoft, 2017",
+    acc:[2,"Top tier","Tree models lead deep learning on ~10K-row data"], speed:[3,"Up to 20× faster","training than standard gradient boosting"], size:[3,"No fixed size","Grows with number of trees"], exp:[3,"TreeSHAP","Exact feature contributions"],
+    note:"Not pre-trained: trained on each new dataset. Runs on an ordinary CPU and explains each prediction exactly." },
+  { d:"tab", name:"TabPFN (v2)", by:"Prior Labs, 2025",
+    acc:[3,"Beat tuned baselines","on datasets ≤10,000 samples"], speed:[3,"2.8 s","vs. an ensemble tuned for 4 hours"], size:[0,"Not published","Model card: 16 GB+ RAM"], exp:[1,"Post-hoc only","Transformer internals"],
+    note:"A pre-trained foundation model for tables that predicts without per-dataset training. Not designed for very large datasets." },
+];
+const DEF = {acc:2,speed:2,size:2,exp:2};
+let W = {...DEF};
+function sliders(){
+  document.getElementById("sliders").innerHTML = CRIT.map(([k,l]) =>
+    `<div class="w-row"><label for="w-${k}">${l}</label><input id="w-${k}" type="range" min="0" max="3" step="1" value="${W[k]}" aria-valuetext="${["ignore","low","medium","critical"][W[k]]}"><span class="w-val" id="v-${k}">${["ignore","low","medium","critical"][W[k]]}</span></div>`).join("");
+  CRIT.forEach(([k]) => document.getElementById("w-"+k).addEventListener("input", e => { W[k] = +e.target.value; document.getElementById("v-"+k).textContent = ["ignore","low","medium","critical"][W[k]]; e.target.setAttribute("aria-valuetext", ["ignore","low","medium","critical"][W[k]]); render(); }));
+}
+const val = (r) => Math.max(1, r[0]);
+const raw = (m) => CRIT.reduce((s,[k]) => s + W[k]*val(m[k]), 0);
+const max = () => CRIT.reduce((s,[k]) => s + W[k]*3, 0) || 1;
+function meter(r){ const n = r[0]; return `<span class="meter${n===0?" np":""}" aria-hidden="true">${[1,2,3].map(i=>`<i class="${n>=i?"on":""}"></i>`).join("")}</span>`; }
+function render(){
+  const mx = max();
+  document.getElementById("grid").innerHTML = DOMS.map(D => {
+    const ms = MODELS.filter(m=>m.d===D.id);
+    const best = ms.reduce((a,b) => (raw(b)+val(b.acc)*0.001) > (raw(a)+val(a.acc)*0.001) ? b : a);
+    const sorted = [...ms].sort((a,b) => (raw(b)+val(b.acc)*0.001) - (raw(a)+val(a.acc)*0.001));
+    return `<section class="domain" aria-label="${D.name}"><h3>${D.name}</h3><p class="bench">${D.bench}</p>` + sorted.map(m => {
+      const pct = Math.round(100*raw(m)/mx);
+      return `<article class="m${m===best?" pick":""}"><div class="m-top"><span class="m-name">${m.name}<small>${m.by}</small></span><span class="tag">Best fit</span></div>
+        <div class="crit">${CRIT.map(([k,l]) => `<div><span class="c-label">${l}</span>${meter(m[k])}<span class="c-word">${WORD[m[k][0]]}</span><span class="c-ev">${m[k][1]}</span><span class="c-ev2">${m[k][2]}</span></div>`).join("")}</div>
+        <div class="score"><span class="bar" role="img" aria-label="Weighted score ${pct} percent"><span style="width:${pct}%"></span></span><b>${pct}%</b><em>weighted score</em></div>
+        <p class="note">${m.note}</p></article>`;
+    }).join("") + `</section>`;
+  }).join("");
+}
+document.getElementById("reset").addEventListener("click", () => { W = {...DEF}; sliders(); render(); });
+sliders(); render();
+</script>
+</body>
+</html>
